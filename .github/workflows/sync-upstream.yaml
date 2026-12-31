@@ -43,31 +43,24 @@ jobs:
           # Keep upstream release tags separate from fork release tags.
           git fetch --no-tags upstream main '+refs/tags/v*:refs/tags/upstream/v*'
           before="$(git rev-parse HEAD)"
-          if ! git merge --no-edit upstream/main; then
-            # Upstream routinely bumps its shared workflow pin in files this
-            # fork replaced (ci.yaml) or removed (deploy, release-drafter).
-            # Those conflicts always resolve to the fork's side; any other
-            # conflict still stops the run for manual resolution.
-            conflicts="$(git diff --name-only --diff-filter=U)"
-            if [[ -z "$conflicts" ]]; then
-              echo "Merge failed without conflicted paths" >&2
+          if ! git merge-base --is-ancestor upstream/main HEAD; then
+            merge_status=0
+            git merge --no-ff --no-commit upstream/main || merge_status=$?
+            if ! git rev-parse --verify --quiet MERGE_HEAD >/dev/null; then
+              echo "Merge could not start (exit ${merge_status})" >&2
               exit 1
             fi
-            while IFS= read -r path; do
-              case "$path" in
-                .github/workflows/ci.yaml)
-                  git checkout --ours -- "$path"
-                  git add -- "$path"
-                  ;;
-                .github/workflows/deploy.yaml | .github/workflows/release-drafter.yaml)
-                  git rm --quiet -- "$path"
-                  ;;
-                *)
-                  echo "Merge conflict needs manual resolution: $path" >&2
-                  exit 1
-                  ;;
-              esac
-            done <<< "$conflicts"
+            # Workflows are fork-owned: keep the directory exactly as it was.
+            # GITHUB_TOKEN may not push workflow changes, and upstream must not
+            # change what runs here with publish rights without a review.
+            git rm -r --force --quiet -- .github/workflows
+            git checkout "$before" -- .github/workflows
+            conflicts="$(git diff --name-only --diff-filter=U)"
+            if [[ -n "$conflicts" ]]; then
+              echo "Merge conflicts need manual resolution:" >&2
+              echo "$conflicts" >&2
+              exit 1
+            fi
             git commit --no-edit
           fi
           merged="$(git rev-parse HEAD)"

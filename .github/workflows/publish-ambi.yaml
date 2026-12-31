@@ -99,10 +99,21 @@ jobs:
           "$RUNNER_TEMP/base-image-venv/bin/pip" install PyYAML==6.0.2
           "$RUNNER_TEMP/base-image-venv/bin/python" - <<'PY'
           import os
+          import re
+          from pathlib import Path
+
           import yaml
 
-          with open("tailscale/build.yaml", encoding="utf-8") as source:
-              image = yaml.safe_load(source)["build_from"][os.environ["BUILD_ARCH"]]
+          # Upstream dropped build.yaml once its base image became multi-arch;
+          # the Dockerfile default is then the base for every architecture.
+          build_file = Path("tailscale/build.yaml")
+          if build_file.exists():
+              build = yaml.safe_load(build_file.read_text(encoding="utf-8"))
+              image = build["build_from"][os.environ["BUILD_ARCH"]]
+          else:
+              dockerfile = Path("tailscale/Dockerfile").read_text(encoding="utf-8")
+              match = re.search(r"^ARG BUILD_FROM=(\S+)$", dockerfile, re.MULTILINE)
+              image = match.group(1) if match else None
           if not isinstance(image, str) or not image or any(c.isspace() for c in image):
               raise ValueError("Missing or invalid upstream base image")
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
