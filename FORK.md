@@ -5,7 +5,7 @@ Keep the source in upstream's `tailscale/` directory. The installed app keeps
 the `ambi_support_tailscale` slug; the source directory is not its identity.
 
 Baseline: `hassio-addons/app-tailscale` commit
-`237eac8aa96fb278556e39eeab9b989e12c7b0bd`.
+`8bc44220d4cc7ee80d1f8a4f5fc6dd96c969d0d1`.
 
 ## Intentional differences
 
