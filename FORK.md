@@ -63,11 +63,11 @@ or upstream build-file divergence stops the run instead of choosing ours or
 theirs. That is the sole exceptional maintenance path; normal compatible
 upstream releases require no approval.
 
-The one exception is `.github/workflows`, which is fork-owned: the sync always
-keeps this fork's copy of the whole directory and ignores upstream's changes,
-additions and removals there. The workflow token cannot push workflow changes,
-so update shared workflow pins by hand. A conflict in any other path still
-stops the run.
+The one exception is `.github`, which is fork-owned: the sync always keeps this
+fork's copy of the whole directory and ignores upstream's changes, additions and
+removals there. Its community files describe this fork, and the workflow token
+cannot push workflow changes, so update shared workflow pins by hand. A conflict
+in any other path still stops the run.
 
 The publish job reads the base image from tailscale/build.yaml when upstream
 ships one, and otherwise from the `BUILD_FROM` default in tailscale/Dockerfile.

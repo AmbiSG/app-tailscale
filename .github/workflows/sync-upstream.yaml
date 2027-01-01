@@ -50,11 +50,12 @@ jobs:
               echo "Merge could not start (exit ${merge_status})" >&2
               exit 1
             fi
-            # Workflows are fork-owned: keep the directory exactly as it was.
+            # .github is fork-owned: keep the directory exactly as it was.
             # GITHUB_TOKEN may not push workflow changes, and upstream must not
-            # change what runs here with publish rights without a review.
-            git rm -r --force --quiet -- .github/workflows
-            git checkout "$before" -- .github/workflows
+            # change what runs here with publish rights without a review. The
+            # community files describe this fork, not upstream's project.
+            git rm -r --force --quiet -- .github
+            git checkout "$before" -- .github
             conflicts="$(git diff --name-only --diff-filter=U)"
             if [[ -n "$conflicts" ]]; then
               echo "Merge conflicts need manual resolution:" >&2
